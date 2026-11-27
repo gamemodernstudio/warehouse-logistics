@@ -1,0 +1,31 @@
+* { box-sizing: border-box; }
+body { margin:0; overflow:hidden; background:#0b1118; color:#eef5f5; font-family:'DM Mono',monospace; }
+#game { position:fixed; inset:0; }
+#hud { position:fixed; inset:0; pointer-events:none; }
+.brand { position:absolute; top:25px; left:28px; font-family:'Barlow Condensed',sans-serif; font-size:19px; letter-spacing:2.5px; font-weight:700; text-shadow:0 2px 10px #000; }
+.dot { display:inline-block; width:9px; height:9px; background:#f4b824; border-radius:50%; margin-right:7px; box-shadow:0 0 12px #f4b824; }
+.phone { position:absolute; right:28px; top:25px; width:300px; min-height:273px; border:5px solid #202b36; border-radius:24px; padding:25px 19px 17px; background:linear-gradient(145deg,#152531,#091119); box-shadow:0 16px 45px #0009, inset 0 0 24px #58d6c21a; }
+.speaker { position:absolute; top:9px; left:50%; width:47px; height:4px; transform:translateX(-50%); border-radius:4px; background:#3d4d57; }
+.phone-top,.phone-bottom { display:flex; justify-content:space-between; color:#77e4d5; font-size:10px; letter-spacing:.7px; }
+.job-label { margin-top:23px; color:#8fa3ad; font-size:10px; letter-spacing:1px; }
+.job-text { margin-top:9px; min-height:75px; font:600 21px/1.03 'Barlow Condensed',sans-serif; letter-spacing:.3px; text-transform:uppercase; color:#fff; }
+.job-text strong { color:#f6bd2b; font-size:24px; }
+.divider { border-top:1px solid #37505a; margin:13px 0; }
+.status { color:#c4d5d6; font-size:11px; line-height:1.5; min-height:32px; }
+.metrics { margin-top:10px; padding-top:10px; border-top:1px solid #37505a; color:#a9bec0; font-size:10px; line-height:1.8; }
+.metrics strong { color:#f5c542; font-size:12px; }
+.phone-bottom { margin-top:9px; color:#6e8c92; font-size:9px; }
+.controls { position:absolute; bottom:25px; left:50%; transform:translateX(-50%); padding:11px 16px; background:#091016c9; border:1px solid #405159; border-radius:5px; color:#aebec0; font-size:11px; white-space:nowrap; }
+.controls b { color:#f5c542; }
+#toast { position:fixed; bottom:75px; left:50%; transform:translate(-50%,20px); opacity:0; padding:13px 20px; background:#e9a927; color:#111920; border-radius:5px; font:700 16px 'Barlow Condensed',sans-serif; letter-spacing:.5px; transition:.25s; pointer-events:none; box-shadow:0 7px 20px #0008; }
+#toast.show { transform:translate(-50%,0); opacity:1; }
+#truck-complete { position:fixed; z-index:15; top:45%; left:50%; transform:translate(-50%,-45%) scale(.85); opacity:0; pointer-events:none; padding:26px 42px; text-align:center; border:2px solid #f3c553; border-radius:18px; background:linear-gradient(145deg,#162d31,#071519); box-shadow:0 20px 75px #000b,0 0 50px #e9b93a55; transition:opacity .25s,transform .25s; }
+#truck-complete.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+.award-icon { margin:auto; width:52px; height:52px; border-radius:50%; background:#e9bd42; color:#102323; font:bold 36px/52px sans-serif; }
+.award-label { margin-top:12px; color:#d7f2e9; font:700 20px 'Barlow Condensed',sans-serif; letter-spacing:2px; white-space:nowrap; }
+.award-sum { color:#ffd260; font:700 48px 'Barlow Condensed',sans-serif; }
+.award-subtitle { color:#aac5bc; font-size:10px; white-space:nowrap; }
+#boot-state,#fatal-error { position:fixed; left:50%; transform:translateX(-50%); z-index:10; padding:12px 18px; border-radius:6px; font:600 13px 'DM Mono',monospace; box-shadow:0 8px 24px #0008; }
+#boot-state { top:22px; background:#10212bcf; border:1px solid #5bd7c5; color:#d9fffa; }
+#fatal-error { top:22px; max-width:min(90vw,720px); background:#441c20; border:2px solid #ff6d62; color:#fff4f0; white-space:pre-wrap; }
+@media(max-width:650px){ .phone{transform:scale(.78); transform-origin:top right; right:4px; top:4px}.brand{top:14px;left:15px}.controls{font-size:9px;bottom:12px;max-width:95%;text-align:center;white-space:normal} }

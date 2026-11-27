@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="sk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Oversize Warehouse | MVP</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="hud">
+      <div class="brand"><span class="dot"></span> OVS // WAREHOUSE SIM</div>
+      <div id="phone" class="phone">
+        <div class="speaker"></div>
+        <div class="phone-top"><span>WMS TERMINÁL</span><span id="clock">08:00</span></div>
+        <div class="job-label">AKTUÁLNA ÚLOHA</div>
+        <div id="job-text" class="job-text"></div>
+        <div class="divider"></div>
+        <div id="status" class="status">Choďte k označenej palete.</div>
+        <div class="metrics"><div>ČAS <strong id="timer">00:00</strong> · VIDLY <strong id="lift">0,00 m</strong></div><div>NALOŽENÉ <strong id="progress">0 / 4</strong></div><div>ZOSTATOK <strong id="balance">0 €</strong></div><div id="last-reward">Odmena za kamión: 30 €</div></div>
+        <div class="phone-bottom"><span>● ONLINE</span><span id="job-count">ÚLOHA 01</span></div>
+      </div>
+      <div class="controls"><b>W A S D / Šípky</b> pohyb &nbsp; • &nbsp; <b>U / J</b> vidly &nbsp; • &nbsp; <b>E</b> vyzdvihnúť / položiť &nbsp; • &nbsp; <b>MYŠ</b> podržať a rozhliadať sa</div>
+    </div>
+    <div id="toast"></div>
+    <div id="truck-complete" role="status" aria-live="polite"><div class="award-icon">✓</div><div class="award-label">KAMIÓN NALOŽENÝ</div><div class="award-sum">+30 €</div><div class="award-subtitle">Odmena bola pripísaná na váš účet</div></div>
+    <div id="boot-state" role="status">Načítavam 3D sklad…</div>
+    <div id="fatal-error" role="alert" hidden></div>
+    <script>
+      const showFatal = (title, detail = '') => {
+        const box = document.querySelector('#fatal-error');
+        box.hidden = false;
+        box.textContent = `${title}${detail ? `: ${detail}` : ''}`;
+        document.querySelector('#boot-state')?.setAttribute('hidden', '');
+      };
+      window.addEventListener('error', (event) => {
+        const source = event.filename || event.target?.src || event.target?.href || '';
+        const detail = event.error?.stack || [event.message, source, event.lineno && `riadok ${event.lineno}:${event.colno}`].filter(Boolean).join('\n');
+        showFatal('CHYBA HRY', detail || 'Nepodarilo sa načítať zdroj.');
+      }, true);
+      window.addEventListener('unhandledrejection', (event) => showFatal('NEOŠETRENÁ CHYBA', event.reason?.stack || String(event.reason)));
+      window.addEventListener('warehouse-ready', () => document.querySelector('#boot-state')?.setAttribute('hidden', ''));
+      async function startGame() {
+        const paths = ['./src/main.js', './vendor/three.module.js', './vendor/three.core.js'];
+        try {
+          for (const path of paths) {
+            const response = await fetch(path, { cache: 'no-store' });
+            const type = response.headers.get('content-type') || '(chýba)';
+            if (!response.ok || !/javascript/i.test(type)) throw new Error(`${path}: HTTP ${response.status}, Content-Type: ${type}`);
+          }
+          await import('./src/main.js');
+        } catch (error) {
+          console.error('Chyba pri štarte hry:', error);
+          showFatal('3D HRA SA NENAČÍTALA', error.stack || String(error));
+        }
+      }
+      startGame();
+    </script>
+  </body>
+</html>
