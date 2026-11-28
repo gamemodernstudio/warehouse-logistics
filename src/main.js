@@ -44,6 +44,8 @@ const rows=[{letter:'A',x:-10},{letter:'B',x:0},{letter:'C',x:10}];
 const slots=Array.from({length:35},(_,i)=>-20+i*4.4); const spots=[]; const staticObstacles=[];
 const cargoNames=['Kartónové boxy','Fóliované balíky','Kovové cievky','Priemyselné sudy','IBC nádrže','Drevené debny'];
 const drumGeometry=new THREE.CylinderGeometry(.33,.33,.78,12),rollGeometry=new THREE.CylinderGeometry(.43,.43,1.95,12);
+const locationMaterials=new Map(),locationGeometry=new THREE.PlaneGeometry(1.02,.38);
+function locationMaterial(id){if(!locationMaterials.has(id)){const c=document.createElement('canvas');c.width=512;c.height=192;const ctx=c.getContext('2d');ctx.fillStyle='#f7f7ea';ctx.fillRect(0,0,512,192);ctx.strokeStyle='#123c55';ctx.lineWidth=12;ctx.strokeRect(6,6,500,180);ctx.fillStyle='#132d3d';ctx.font='bold 116px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(id,256,101);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;locationMaterials.set(id,new THREE.MeshBasicMaterial({map:tex}));}return locationMaterials.get(id);}
 function addFloorMark(text,x,z) {
   const c=document.createElement('canvas'); c.width=512;c.height=160; const ctx=c.getContext('2d');
   ctx.fillStyle='#f5f7ed';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#e7a91e';ctx.lineWidth=14;ctx.strokeRect(7,7,c.width-14,c.height-14);
@@ -52,7 +54,7 @@ function addFloorMark(text,x,z) {
   const mark=new THREE.Mesh(new THREE.PlaneGeometry(3.15,.98),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
   mark.rotation.x=-Math.PI/2;mark.position.set(x,.145,z);scene.add(mark);return mark;
 }
-function pallet(kind=0) {
+function pallet(kind=0,id='') {
   kind=kind%cargoNames.length;
   const g=new THREE.Group(),wood=[woodMaterial,M(0x295897,.8),M(0x555d62,.8),M(0xa9352d,.8)][kind%4],cargo=kind===0?cardboardMaterial:M([0xc59a69,0x5a98a6,0xb0b8ae,0x216493,0xe8ece3,0xa77746][kind],.7),strap=M(0x263d3c),paper=M(0xe9e6c9);
   g.userData.kind=kind;
@@ -68,20 +70,22 @@ function pallet(kind=0) {
   else {part(2.1,.85,1.38,cargo,0,.81,0);for(const x of [-.75,0,.75])part(.08,.86,.03,wood,x,.81,.71);}
   for(const x of [-.7,.7]) {part(.055,.87,1.44,strap,x,.82,0);part(.07,.03,1.46,strap,x,1.25,0);}
   part(.52,.28,.02,paper,.48,.93,.72);
+  if(id){for(const side of [-1,1]){const mark=new THREE.Mesh(locationGeometry,locationMaterial(id));mark.position.set(side*1.257,.32,0);mark.rotation.y=side*Math.PI/2;g.add(mark);}}
   return g;
 }
 rows.forEach(({letter,x})=>{
   const sign=label(`RAD ${letter}`,'#163949','#ffffff',620,180);sign.position.set(x,5.35,25.5);scene.add(sign);
   // narrow uprights suggest racking while leaving travel space
   for(const z of slots){
-    const id=`${letter}-${String(slots.indexOf(z)+1).padStart(2,'0')}`; addFloorMark(id,x,z-2.05);
-    const left=geo(.18,8,.18,M(0x145a9f,.55,.2),x-1.9,4,z-1.3); const right=geo(.18,8,.18,M(0x145a9f,.55,.2),x+1.9,4,z-1.3); staticObstacles.push(left,right);
-    for(const sx of [-1.9,1.9])geo(.35,.65,.35,M(0xf0b52b),x+sx,.325,z-1.3);
+    const id=`${letter}-${String(slots.indexOf(z)+1).padStart(2,'0')}`;
+    // Posts sit outside the 2.5 × 1.65 pallet footprint and between positions.
+    const left=geo(.18,8,.18,M(0x145a9f,.55,.2),x-2,4,z-1.4); const right=geo(.18,8,.18,M(0x145a9f,.55,.2),x+2,4,z-1.4); staticObstacles.push(left,right);
+    for(const sx of [-2,2])geo(.35,.65,.35,M(0xf0b52b),x+sx,.325,z-1.4);
     // Beams are behind the load, keeping the pickup face unobstructed.
     for(let level=0;level<LEVELS;level++)geo(3.8,.12,.13,M(0xe27a22,.55,.15),x,level*LEVEL_STEP+.08,z-.96);
-    const stack=[]; for(let level=0;level<LEVELS;level++){const p=pallet((slots.indexOf(z)+level+rows.findIndex(r=>r.letter===letter))%cargoNames.length);p.position.set(x,level*LEVEL_STEP,z);p.visible=Math.abs(z-25)<50;scene.add(p);stack.push(p);} spots.push({id,row:letter,x,z,stack});
+    const stack=[]; for(let level=0;level<LEVELS;level++){const p=pallet((slots.indexOf(z)+level+rows.findIndex(r=>r.letter===letter))%cargoNames.length,id);p.position.set(x,level*LEVEL_STEP,z);p.visible=Math.abs(z-25)<50;scene.add(p);stack.push(p);} spots.push({id,row:letter,x,z,stack});
   }
-  for(const side of [-1.9,1.9])for(let level=1;level<LEVELS;level++)geo(.11,.12,slots.at(-1)-slots[0]+3.8,M(0xe27a22,.55,.15),x+side,level*LEVEL_STEP, (slots.at(-1)+slots[0])/2);
+  for(const side of [-2,2])for(let level=1;level<LEVELS;level++)geo(.11,.12,slots.at(-1)-slots[0]+3.8,M(0xe27a22,.55,.15),x+side,level*LEVEL_STEP, (slots.at(-1)+slots[0])/2);
   for(const side of [-2.5,2.5])geo(.1,.03,slots.at(-1)-slots[0]+7,M(0xf3c42a),x+side,.14,(slots.at(-1)+slots[0])/2);
 });
 // Loading ramp and trailer
@@ -116,9 +120,12 @@ truckBox(1.8,.55,2.4,dark,0,.43,0);truckBox(1.8,.85,.85,yellow,0,1,.78);
 for(const x of [-.9,.9]) for(const z of [-.7,.75]) {const wh=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.25,16),dark);wh.rotation.z=Math.PI/2;wh.position.set(x,.4,z);truck.add(wh);}
 for(const x of [-.75,.75]){for(const z of [-.6,.9])truckBox(.12,2.2,.12,dark,x,1.8,z);truckBox(.17,3.55,.2,dark,x,1.82,-1.18);}
 truckBox(1.7,.18,1.7,dark,0,2.95,.15);truckBox(1.65,.15,.22,dark,0,3.58,-1.18);
-const innerMast=new THREE.Group();truck.add(innerMast);
-for(const x of [-.55,.55])truckBox(.12,3.05,.15,M(0x556166,.45,.5),x,1.94,-1.17,innerMast);
-truckBox(1.2,.14,.18,dark,0,3.47,-1.17,innerMast);
+// Two inner rails remain below the fixed 3.655-unit frame when fully lowered.
+const innerMast=new THREE.Group(),upperMast=new THREE.Group();truck.add(innerMast,upperMast);
+for(const x of [-.55,.55])truckBox(.12,2.9,.15,M(0x556166,.45,.5),x,1.9,-1.17,innerMast);
+truckBox(1.2,.14,.18,dark,0,3.35,-1.17,innerMast);
+for(const x of [-.4,.4])truckBox(.1,2.9,.12,M(0x798488,.4,.5),x,1.9,-1.05,upperMast);
+truckBox(.9,.12,.15,dark,0,3.35,-1.05,upperMast);
 truckBox(.65,.17,.6,dark,0,1.2,.3);truckBox(.65,.75,.15,dark,0,1.55,.57);truckBox(.1,.5,.1,dark,0,1.55,-.45);
 const wheel=new THREE.Mesh(new THREE.TorusGeometry(.23,.04,8,16),dark);wheel.position.set(0,1.83,-.48);wheel.rotation.x=.65;truck.add(wheel);
 const beacon=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),M(0xffb400));beacon.position.set(.62,3.12,.75);truck.add(beacon);
@@ -151,7 +158,7 @@ function current(){return job;}
 function choose(list){return list[Math.floor(Math.random()*list.length)];}
 function newJob(){
   if(targets.every(t=>t.occupied)){balance+=30;completedTrucks++;transactions.push({amount:30,label:`Kamión ${completedTrucks} · ${new Date().toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'})}`});updateAccount();document.querySelector('#balance').textContent=`${balance} €`;document.querySelector('#last-reward').textContent='Posledný kamión: +30 €';showAward();job=null;truckAnimation={start:performance.now()};for(const p of delivered)activeTrailer.attach(p);doorL.visible=doorR.visible=true;document.querySelector('#status').textContent='Kamión je naložený a odchádza z rampy 2.';return;}
-  if(spots.every(s=>s.stack.length===0)){for(const s of spots){for(let i=0;i<LEVELS;i++){const p=pallet(i%cargoNames.length);p.position.set(s.x,i*LEVEL_STEP,s.z);scene.add(p);s.stack.push(p);}}}
+  if(spots.every(s=>s.stack.length===0)){for(const s of spots){for(let i=0;i<LEVELS;i++){const p=pallet(i%cargoNames.length,s.id);p.position.set(s.x,i*LEVEL_STEP,s.z);scene.add(p);s.stack.push(p);}}}
   const selected=spots.find(s=>s.id===pickupChoice.value&&s.stack.length);job=[selected||choose(spots.filter(s=>s.stack.length)),targets.find(t=>!t.occupied)];pickupChoice.value='';taskStart=performance.now();refresh();
 }
 const pickupRing=new THREE.Mesh(new THREE.RingGeometry(1.55,1.72,32),new THREE.MeshBasicMaterial({color:0x48f1d4,side:THREE.DoubleSide,transparent:true,opacity:.9}));pickupRing.rotation.x=-Math.PI/2;pickupRing.position.y=.16;scene.add(pickupRing);
@@ -203,14 +210,14 @@ function loadOverlap(x,z,angle,height){
   return total;
 }
 function loadMoveAllowed(x,z,angle,height){const before=loadOverlap(player.position.x,player.position.z,heading,forkHeight);const after=loadOverlap(x,z,angle,height);return after<.005||after<before-.00001;}
-function mastExtension(height){return Math.max(0,height-2.6);}
-function roofClear(x,z,angle,height){const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));const halfX=.95*c+1.3*s,halfZ=.95*s+1.3*c;const under=x+halfX>activeDock-2.8&&x-halfX<activeDock+2.8&&z-halfZ< -29&&z+halfZ>trailerFront;return !under||3.62+mastExtension(height)<4.025;}
+function mastPositions(height){const first=THREE.MathUtils.clamp(height-2.6,0,1.65),second=THREE.MathUtils.clamp(height-4.25,0,1.7);return {first,second:first+second};}
+function mastTop(height){const p=mastPositions(height);return Math.max(3.655,3.42+p.first,3.41+p.second,height+.46);}
+function roofClear(x,z,angle,height){const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));const halfX=.95*c+1.3*s,halfZ=.95*s+1.3*c;const under=x+halfX>activeDock-2.8&&x-halfX<activeDock+2.8&&z-halfZ< -29&&z+halfZ>trailerFront;return !under||mastTop(height)<4.025;}
 let cameraYaw=0,cameraPitch=.42,cameraDistance=6.3,dragging=false,mouseX=0,mouseY=0,activePointer=null;
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('pointerdown',e=>{if(!phoneOpen&&(e.button===0||e.button===2)){dragging=true;activePointer=e.pointerId;mouseX=e.clientX;mouseY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);}});
 renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||phoneOpen)return;cameraYaw-=(e.clientX-mouseX)*.007;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-mouseY)*.005,-.1,.9);mouseX=e.clientX;mouseY=e.clientY;});
 renderer.domElement.addEventListener('pointerup',()=>{dragging=false;activePointer=null;});renderer.domElement.addEventListener('pointercancel',()=>{dragging=false;activePointer=null;});
-renderer.domElement.addEventListener('wheel',e=>{if(phoneOpen)return;e.preventDefault();cameraDistance=THREE.MathUtils.clamp(cameraDistance+e.deltaY*.008,3.5,15);},{passive:false});
 function cameraPosition(){
   const angle=heading+cameraYaw, distance=cameraDistance;const focus=new THREE.Vector3(player.position.x,1.6,player.position.z);
   const desired=new THREE.Vector3(player.position.x+Math.sin(angle)*distance*Math.cos(cameraPitch),1.6+distance*Math.sin(cameraPitch),player.position.z+Math.cos(angle)*distance*Math.cos(cameraPitch));
@@ -223,7 +230,7 @@ function cameraPosition(){
 let heading=0,last=performance.now();
 function loop(now){ const dt=Math.min(.04,(now-last)/1000);last=now; const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);const nextHeading=heading-turn*2.25*dt;if(roofClear(player.position.x,player.position.z,nextHeading,forkHeight)&&loadMoveAllowed(player.position.x,player.position.z,nextHeading,forkHeight))heading=nextHeading;player.rotation.y=heading; const drive=(keys.w||keys.arrowup?1:0)+(keys.s||keys.arrowdown?-1:0); if(drive){const speed=carrying?4.0:5.2;const nx=player.position.x-Math.sin(heading)*drive*speed*dt,nz=player.position.z-Math.cos(heading)*drive*speed*dt;if(!blocked(nx,nz)&&roofClear(nx,nz,heading,forkHeight)&&loadMoveAllowed(nx,nz,heading,forkHeight)){player.position.x=nx;player.position.z=nz;}}
   if(truckAnimation){const elapsed=(now-truckAnimation.start)/1000;doorL.position.x=-4.3+Math.min(elapsed,1.2)*2.375;doorR.position.x=4.3-Math.min(elapsed,1.2)*2.375;if(elapsed>1.2&&elapsed<5)activeTrailer.position.z=-Math.min((elapsed-1.2)*8,24);if(elapsed>=5&&elapsed<8)activeTrailer.position.z=-24+Math.min((elapsed-5)*8,24);if(elapsed>=8){activeTrailer.position.z=0;doorL.visible=doorR.visible=false;for(const p of delivered)activeTrailer.remove(p);delivered.length=0;targets.forEach(t=>t.occupied=false);truckAnimation=null;newJob();}}
-  const nextHeight=THREE.MathUtils.clamp(forkHeight+((keys.u?1:0)-(keys.j?1:0))*1.4*dt,0,(LEVELS-1)*LEVEL_STEP+.3);if(roofClear(player.position.x,player.position.z,heading,nextHeight)&&loadMoveAllowed(player.position.x,player.position.z,heading,nextHeight))forkHeight=nextHeight;innerMast.position.y=mastExtension(forkHeight);forkLift.position.y=forkHeight;document.querySelector('#lift').textContent=`${(forkHeight*METRES_PER_UNIT).toFixed(2)} m`;const seconds=Math.floor((now-taskStart)/1000);document.querySelector('#timer').textContent=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
+  const nextHeight=THREE.MathUtils.clamp(forkHeight+((keys.u?1:0)-(keys.j?1:0))*1.4*dt,0,(LEVELS-1)*LEVEL_STEP+.3);if(roofClear(player.position.x,player.position.z,heading,nextHeight)&&loadMoveAllowed(player.position.x,player.position.z,heading,nextHeight))forkHeight=nextHeight;const mast=mastPositions(forkHeight);innerMast.position.y=mast.first;upperMast.position.y=mast.second;forkLift.position.y=forkHeight;cameraDistance=THREE.MathUtils.clamp(cameraDistance+((keys.l?1:0)-(keys.o?1:0))*5*dt,3.5,15);document.querySelector('#lift').textContent=`${(forkHeight*METRES_PER_UNIT).toFixed(2)} m`;const seconds=Math.floor((now-taskStart)/1000);document.querySelector('#timer').textContent=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
   if(job&&!carrying){const check=pickupCheck(current()[0]);const needed=(current()[0].stack.length-1)*LEVEL_STEP;if(check.near&&check.aligned) status.textContent=Math.abs(forkHeight-needed)<.25?'PALETA JE PRIPRAVENÁ — STLAČTE E.':`VRCHNÁ PALETA: nastavte vidly na ${(needed*METRES_PER_UNIT).toFixed(2)} m (U/J).`;else if(check.near) status.textContent='STE PRI PALETE — NATOČTE VIDLY PRIAMO K NEJ.';else status.textContent=`BEZ PALETY • ${current()[0].id}: ${current()[0].stack.length} ks. Príďte k palete.`;}
   // Distant stock remains in the simulation but is not rendered until nearby.
   for(const spot of spots){const visible=Math.abs(spot.z-player.position.z)<50;for(const p of spot.stack)if(p.visible!==visible)p.visible=visible;}
