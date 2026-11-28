@@ -14,6 +14,7 @@ body { margin:0; overflow:hidden; background:#0b1118; color:#eef5f5; font-family
 .status { color:#c4d5d6; font-size:11px; line-height:1.5; min-height:32px; }
 .metrics { margin-top:10px; padding-top:10px; border-top:1px solid #37505a; color:#a9bec0; font-size:10px; line-height:1.8; }
 .metrics strong { color:#f5c542; font-size:12px; }
+.driving-hud{position:absolute;left:24px;bottom:24px;padding:12px 17px;border:1px solid #4c6f76;border-radius:10px;background:#091a22dd;box-shadow:0 8px 25px #0007;font-size:10px;line-height:1.8;color:#a8c2c1;letter-spacing:.6px}.driving-hud #speed{font-size:24px;line-height:1;color:#f5c542}.driving-hud #odometer{color:#e6f3f1}.driving-hud span{font-size:10px}
 .phone-bottom { margin-top:9px; color:#6e8c92; font-size:9px; }
 .controls { position:absolute; bottom:25px; left:50%; transform:translateX(-50%); padding:11px 16px; background:#091016c9; border:1px solid #405159; border-radius:5px; color:#aebec0; font-size:11px; white-space:nowrap; }
 .controls b { color:#f5c542; }

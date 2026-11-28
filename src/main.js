@@ -44,8 +44,10 @@ const rows=[{letter:'A',x:-10},{letter:'B',x:0},{letter:'C',x:10}];
 const slots=Array.from({length:35},(_,i)=>-20+i*4.4); const spots=[]; const staticObstacles=[];
 const cargoNames=['Kartónové boxy','Fóliované balíky','Kovové cievky','Priemyselné sudy','IBC nádrže','Drevené debny'];
 const drumGeometry=new THREE.CylinderGeometry(.33,.33,.78,12),rollGeometry=new THREE.CylinderGeometry(.43,.43,1.95,12);
-const locationMaterials=new Map(),locationGeometry=new THREE.PlaneGeometry(1.02,.38);
-function locationMaterial(id){if(!locationMaterials.has(id)){const c=document.createElement('canvas');c.width=512;c.height=192;const ctx=c.getContext('2d');ctx.fillStyle='#f7f7ea';ctx.fillRect(0,0,512,192);ctx.strokeStyle='#123c55';ctx.lineWidth=12;ctx.strokeRect(6,6,500,180);ctx.fillStyle='#132d3d';ctx.font='bold 116px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(id,256,101);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;locationMaterials.set(id,new THREE.MeshBasicMaterial({map:tex}));}return locationMaterials.get(id);}
+const locationMaterials=new Map(),locationGeometries=[];
+const levelCode=(id,level)=>`${id}${String.fromCharCode(65+level)}`;
+for(let level=0;level<LEVELS;level++){const geometry=new THREE.PlaneGeometry(1.2,.48);const uv=geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,(LEVELS-level-1+uv.getY(i))/LEVELS);locationGeometries.push(geometry);}
+function locationMaterial(id){if(!locationMaterials.has(id)){const c=document.createElement('canvas');c.width=256;c.height=64*LEVELS;const ctx=c.getContext('2d');for(let level=0;level<LEVELS;level++){const y=level*64;ctx.fillStyle='#f7f7ea';ctx.fillRect(0,y,256,64);ctx.strokeStyle='#123c55';ctx.lineWidth=3;ctx.strokeRect(2,y+2,252,60);ctx.fillStyle='#132d3d';ctx.textAlign='center';ctx.font='bold 33px Arial';ctx.fillText(levelCode(id,level),128,y+34);ctx.font='bold 11px Arial';ctx.fillText('A=1  B=2  C=3  D=4  E=5',128,y+53);}const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;locationMaterials.set(id,new THREE.MeshBasicMaterial({map:tex}));}return locationMaterials.get(id);}
 function addFloorMark(text,x,z) {
   const c=document.createElement('canvas'); c.width=512;c.height=160; const ctx=c.getContext('2d');
   ctx.fillStyle='#f5f7ed';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#e7a91e';ctx.lineWidth=14;ctx.strokeRect(7,7,c.width-14,c.height-14);
@@ -54,7 +56,7 @@ function addFloorMark(text,x,z) {
   const mark=new THREE.Mesh(new THREE.PlaneGeometry(3.15,.98),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
   mark.rotation.x=-Math.PI/2;mark.position.set(x,.145,z);scene.add(mark);return mark;
 }
-function pallet(kind=0,id='') {
+function pallet(kind=0,id='',level=0) {
   kind=kind%cargoNames.length;
   const g=new THREE.Group(),wood=[woodMaterial,M(0x295897,.8),M(0x555d62,.8),M(0xa9352d,.8)][kind%4],cargo=kind===0?cardboardMaterial:M([0xc59a69,0x5a98a6,0xb0b8ae,0x216493,0xe8ece3,0xa77746][kind],.7),strap=M(0x263d3c),paper=M(0xe9e6c9);
   g.userData.kind=kind;
@@ -70,7 +72,7 @@ function pallet(kind=0,id='') {
   else {part(2.1,.85,1.38,cargo,0,.81,0);for(const x of [-.75,0,.75])part(.08,.86,.03,wood,x,.81,.71);}
   for(const x of [-.7,.7]) {part(.055,.87,1.44,strap,x,.82,0);part(.07,.03,1.46,strap,x,1.25,0);}
   part(.52,.28,.02,paper,.48,.93,.72);
-  if(id){for(const side of [-1,1]){const mark=new THREE.Mesh(locationGeometry,locationMaterial(id));mark.position.set(side*1.257,.32,0);mark.rotation.y=side*Math.PI/2;g.add(mark);}}
+  if(id){for(const side of [-1,1]){const mark=new THREE.Mesh(locationGeometries[level],locationMaterial(id));mark.position.set(side*1.257,.34,0);mark.rotation.y=side*Math.PI/2;g.add(mark);}}
   return g;
 }
 rows.forEach(({letter,x})=>{
@@ -83,8 +85,10 @@ rows.forEach(({letter,x})=>{
     for(const sx of [-2,2])geo(.35,.65,.35,M(0xf0b52b),x+sx,.325,z-1.4);
     // Beams are behind the load, keeping the pickup face unobstructed.
     for(let level=0;level<LEVELS;level++)geo(3.8,.12,.13,M(0xe27a22,.55,.15),x,level*LEVEL_STEP+.08,z-.96);
-    const stack=[]; for(let level=0;level<LEVELS;level++){const p=pallet((slots.indexOf(z)+level+rows.findIndex(r=>r.letter===letter))%cargoNames.length,id);p.position.set(x,level*LEVEL_STEP,z);p.visible=Math.abs(z-25)<50;scene.add(p);stack.push(p);} spots.push({id,row:letter,x,z,stack});
+    const stack=[]; for(let level=0;level<LEVELS;level++){const p=pallet((slots.indexOf(z)+level+rows.findIndex(r=>r.letter===letter))%cargoNames.length,id,level);p.position.set(x,level*LEVEL_STEP,z);p.visible=Math.abs(z-25)<50;scene.add(p);stack.push(p);} spots.push({id,row:letter,x,z,stack});
   }
+  // Instanced grid strips span each bay at every level without thousands of draw calls.
+  for(let level=0;level<LEVELS;level++){for(const [w,d,offsets,alongX] of [[.035,1.72,[-1.15,-.77,-.38,0,.38,.77,1.15],true],[2.42,.035,[-.72,-.36,0,.36,.72],false]]){const mesh=new THREE.InstancedMesh(boxGeometry(w,.04,d),M(0x9aa7aa,.5,.7),slots.length*offsets.length),matrix=new THREE.Matrix4();let i=0;for(const z of slots)for(const off of offsets){matrix.makeTranslation(x+(alongX?off:0),level*LEVEL_STEP+.065,z+(alongX?0:off));mesh.setMatrixAt(i++,matrix);}mesh.receiveShadow=true;scene.add(mesh);}}
   for(const side of [-2,2])for(let level=1;level<LEVELS;level++)geo(.11,.12,slots.at(-1)-slots[0]+3.8,M(0xe27a22,.55,.15),x+side,level*LEVEL_STEP, (slots.at(-1)+slots[0])/2);
   for(const side of [-2.5,2.5])geo(.1,.03,slots.at(-1)-slots[0]+7,M(0xf3c42a),x+side,.14,(slots.at(-1)+slots[0])/2);
 });
@@ -144,9 +148,9 @@ updatePhoneClock();setInterval(updatePhoneClock,10000);
 document.querySelector('#phone-close').addEventListener('click',()=>togglePhone(false));
 phone.addEventListener('pointerdown',e=>e.stopPropagation());phone.addEventListener('click',e=>e.stopPropagation());
 const pickupChoice=document.querySelector('#pickup-choice');
-function refreshChoices(){const selected=pickupChoice.value;pickupChoice.replaceChildren(new Option('Náhodná pozícia',''));for(const s of spots.filter(s=>s.stack.length))pickupChoice.add(new Option(`${s.id} · úroveň ${s.stack.length}`,s.id));pickupChoice.value=selected;}
+function refreshChoices(){const selected=pickupChoice.value;pickupChoice.replaceChildren(new Option('Náhodná pozícia',''));for(const s of spots)for(let level=0;level<LEVELS;level++)if(s.stack[level])pickupChoice.add(new Option(`${levelCode(s.id,level)} · ${level+1}. poschodie`,levelCode(s.id,level)));pickupChoice.value=selected;}
 function updateAccount(){document.querySelector('#bank-balance').textContent=`${balance} €`;const history=document.querySelector('#bank-history');history.replaceChildren();if(!transactions.length)history.textContent='Zatiaľ žiadne transakcie';for(const entry of transactions.slice().reverse()){const row=document.createElement('div');row.className='bank-entry';const label=document.createElement('span');label.textContent=entry.label;const amount=document.createElement('b');amount.textContent=`+${entry.amount} €`;row.append(label,amount);history.append(row);}const rating=Math.min(5,4+taskIndex*.025+completedTrucks*.1);document.querySelector('#rating-stars').textContent=`${rating.toFixed(1)} / 5.0 ★`;document.querySelector('#rating-rank').textContent=taskIndex>=32?'Vedúci skladník':taskIndex>=16?'Skúsený skladník':'Začínajúci skladník';document.querySelector('#rating-jobs').textContent=taskIndex;document.querySelector('#rating-pallets').textContent=taskIndex;}
-function showPhoneScreen(id){document.querySelector('#home-screen').hidden=!!id;for(const e of phone.querySelectorAll('.app-screen'))e.hidden=e.id!==id;if(id==='bank-app'||id==='rating-app')updateAccount();if(id==='oversize-app'){refreshChoices();pickupChoice.disabled=!!job||!!truckAnimation;appInfo.textContent=job?`${current()[0].id} · ${cargoNames[carrying?.userData.kind??current()[0].stack.at(-1)?.userData.kind??0]} → rampa 2 / ${current()[1].id}`:'Vyberte pozíciu alebo nechajte výber náhodný.';}}
+function showPhoneScreen(id){document.querySelector('#home-screen').hidden=!!id;for(const e of phone.querySelectorAll('.app-screen'))e.hidden=e.id!==id;if(id==='bank-app'||id==='rating-app')updateAccount();if(id==='oversize-app'){refreshChoices();pickupChoice.disabled=!!job||!!truckAnimation;appInfo.textContent=job?`${levelCode(current()[0].id,current()[2])} · ${cargoNames[carrying?.userData.kind??current()[0].stack[current()[2]]?.userData.kind??0]} → rampa 2 / ${current()[1].id}`:'Vyberte pozíciu alebo nechajte výber náhodný.';}}
 for(const [id,label,icon] of [['bank-app','Banka','bank'],['rating-app','Hodnotenie','rating']]){const button=document.createElement('button');button.className='app-icon';button.dataset.screen=id;button.innerHTML=`<span class="icon-tile icon-${icon}"><svg><use href="#ico-${icon}"></use></svg></span>${label}`;phone.querySelector('.app-grid').append(button);}
 phone.querySelectorAll('[data-screen]').forEach(button=>button.addEventListener('click',()=>showPhoneScreen(button.dataset.screen)));
 phone.querySelectorAll('[data-home]').forEach(button=>button.addEventListener('click',()=>showPhoneScreen(null)));
@@ -158,12 +162,15 @@ function current(){return job;}
 function choose(list){return list[Math.floor(Math.random()*list.length)];}
 function newJob(){
   if(targets.every(t=>t.occupied)){balance+=30;completedTrucks++;transactions.push({amount:30,label:`Kamión ${completedTrucks} · ${new Date().toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'})}`});updateAccount();document.querySelector('#balance').textContent=`${balance} €`;document.querySelector('#last-reward').textContent='Posledný kamión: +30 €';showAward();job=null;truckAnimation={start:performance.now()};for(const p of delivered)activeTrailer.attach(p);doorL.visible=doorR.visible=true;document.querySelector('#status').textContent='Kamión je naložený a odchádza z rampy 2.';return;}
-  if(spots.every(s=>s.stack.length===0)){for(const s of spots){for(let i=0;i<LEVELS;i++){const p=pallet(i%cargoNames.length,s.id);p.position.set(s.x,i*LEVEL_STEP,s.z);scene.add(p);s.stack.push(p);}}}
-  const selected=spots.find(s=>s.id===pickupChoice.value&&s.stack.length);job=[selected||choose(spots.filter(s=>s.stack.length)),targets.find(t=>!t.occupied)];pickupChoice.value='';taskStart=performance.now();refresh();
+  if(spots.every(s=>s.stack.every(p=>!p))){for(const s of spots){for(let i=0;i<LEVELS;i++){const p=pallet(i%cargoNames.length,s.id,i);p.position.set(s.x,i*LEVEL_STEP,s.z);scene.add(p);s.stack[i]=p;}}}
+  const available=[];for(const s of spots)for(let level=0;level<LEVELS;level++)if(s.stack[level])available.push({spot:s,level});const selected=available.find(a=>levelCode(a.spot.id,a.level)===pickupChoice.value)||choose(available);job=[selected.spot,targets.find(t=>!t.occupied),selected.level];pickupChoice.value='';taskStart=performance.now();refresh();
 }
 const pickupRing=new THREE.Mesh(new THREE.RingGeometry(1.55,1.72,32),new THREE.MeshBasicMaterial({color:0x48f1d4,side:THREE.DoubleSide,transparent:true,opacity:.9}));pickupRing.rotation.x=-Math.PI/2;pickupRing.position.y=.16;scene.add(pickupRing);
 const targetRing=new THREE.Mesh(new THREE.RingGeometry(1.45,1.7,40),new THREE.MeshBasicMaterial({color:0xffd327,side:THREE.DoubleSide,transparent:true,opacity:.95}));targetRing.rotation.x=-Math.PI/2;targetRing.position.y=.22;scene.add(targetRing);
-function refresh(){const [p,t]=current();const goods=cargoNames[p.stack.at(-1).userData.kind];jobText.innerHTML=`<strong>${p.id} / úroveň ${p.stack.length}</strong><br>${goods}<br>→ RAMPA 2 • <strong>${t.id}</strong>`;count.textContent=`ÚLOHA ${String(taskIndex+1).padStart(2,'0')}`;document.querySelector('#progress').textContent=`${targets.filter(t=>t.occupied).length} / ${targets.length}`;status.textContent=`BEZ PALETY • ${p.id}: ${p.stack.length} ks. Príďte k palete.`;pickupRing.position.set(p.x,.16,p.z);pickupRing.visible=true;targetRing.position.set(t.x,.22,t.z);targetRing.visible=false;}
+const beamMaterial=new THREE.MeshBasicMaterial({color:0x55e8d4,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false,fog:false});
+const checkpointBeam=new THREE.Mesh(new THREE.ConeGeometry(1.45,9,24,1,true),beamMaterial);checkpointBeam.position.y=4.65;checkpointBeam.visible=false;scene.add(checkpointBeam);
+function setBeacon(x,z){checkpointBeam.position.set(x,4.65,z);checkpointBeam.visible=true;}
+function refresh(){const [p,t,level]=current(),code=levelCode(p.id,level);const goods=cargoNames[p.stack[level].userData.kind];jobText.innerHTML=`<strong>${code} / úroveň ${level+1}</strong><br>${goods}<br>→ RAMPA 2 • <strong>${t.id}</strong>`;count.textContent=`ÚLOHA ${String(taskIndex+1).padStart(2,'0')}`;document.querySelector('#progress').textContent=`${targets.filter(t=>t.occupied).length} / ${targets.length}`;status.textContent=`BEZ PALETY • ${code}. Príďte k palete.`;pickupRing.position.set(p.x,.16,p.z);pickupRing.visible=true;targetRing.position.set(t.x,.22,t.z);targetRing.visible=false;setBeacon(p.x-3.2,p.z);}
 function toast(msg){const e=document.querySelector('#toast');e.textContent=msg;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200);}
 let awardTimeout;
 function showAward(){const e=document.querySelector('#truck-complete');e.classList.add('show');clearTimeout(awardTimeout);awardTimeout=setTimeout(()=>e.classList.remove('show'),3000);}
@@ -178,16 +185,16 @@ function pickupCheck(spot){
   const toPallet=new THREE.Vector3(p.x-player.position.x,0,p.z-player.position.z); const centreDistance=toPallet.length();
   return { near:fork.distanceTo(new THREE.Vector3(p.x,0,p.z))<1.15 && centreDistance<3.45, aligned:centreDistance>0 && forward.dot(toPallet.normalize())>.62 };
 }
-function interact(){ const [spot,target]=current();
-  if(!carrying){const check=pickupCheck(spot);const required=(spot.stack.length-1)*LEVEL_STEP;if(check.near&&check.aligned){if(forkHeight<required-.25){toast('NAJPRV ODOBERTE VRCHNÚ PALETU — ZDVIHNITE VIDLY');return;}if(Math.abs(forkHeight-required)>.25){toast(`NASTAVTE VIDLY NA ${(required*METRES_PER_UNIT).toFixed(2)} M`);return;}carrying=spot.stack.pop();forkLift.add(carrying);carrying.position.set(0,0,-2.05);carrying.rotation.set(0,0,0);pickupRing.visible=false;targetRing.visible=true;status.textContent=`NA VIDLICIACH • ${spot.id}. Dovezte na ${target.id}.`;toast('PALETA ZDVIHNUTÁ');} else if(check.near) toast('NATOČTE VIDLY PRIAMO K PALETE'); else toast(`PRIBLÍŽTE SA K PALETE ${spot.id}`);}
-  else {const load=new THREE.Vector3();carrying.getWorldPosition(load);if(Math.hypot(load.x-target.x,load.z-target.z)<.65){if(forkHeight>.3){toast('SPUSTITE VIDLY PRED ULOŽENÍM');return;}if(dist(target.x,target.z)<1.85){toast('MALIČKO CÚVNITE PRED ULOŽENÍM');return;}scene.attach(carrying);carrying.position.set(target.x,.2,target.z);carrying.rotation.set(0,0,0);delivered.push(carrying);target.occupied=true;carrying=null;taskIndex++;document.querySelector('#progress').textContent=`${delivered.length} / ${targets.length}`;if(!targets.every(t=>t.occupied))toast('PALETA NALOŽENÁ');newJob();} else toast(`VIDLY S PALETOU PRIBLÍŽTE K ${target.id}`);}
+function interact(){ const [spot,target,level]=current();
+  if(!carrying){const check=pickupCheck(spot);const required=level*LEVEL_STEP;if(check.near&&check.aligned){if(Math.abs(forkHeight-required)>.18){toast(`NASTAVTE VIDLY NA ${(required*METRES_PER_UNIT).toFixed(2)} M`);return;}carrying=spot.stack[level];spot.stack[level]=null;forkLift.add(carrying);carrying.position.set(0,0,-2.05);carrying.rotation.set(0,0,0);pickupRing.visible=false;targetRing.visible=true;setBeacon(activeDock,-27);status.textContent=`NA VIDLICIACH • ${levelCode(spot.id,level)}. Dovezte na ${target.id}.`;toast('PALETA ZDVIHNUTÁ');} else if(check.near) toast('NATOČTE VIDLY PRIAMO K PALETE'); else toast(`PRIBLÍŽTE SA K PALETE ${levelCode(spot.id,level)}`);}
+  else {const load=new THREE.Vector3();carrying.getWorldPosition(load);if(Math.hypot(load.x-target.x,load.z-target.z)<.65){if(forkHeight>.3){toast('SPUSTITE VIDLY PRED ULOŽENÍM');return;}if(dist(target.x,target.z)<1.85){toast('MALIČKO CÚVNITE PRED ULOŽENÍM');return;}scene.attach(carrying);carrying.position.set(target.x,.2,target.z);carrying.rotation.set(0,0,0);delivered.push(carrying);target.occupied=true;carrying=null;checkpointBeam.visible=false;taskIndex++;document.querySelector('#progress').textContent=`${delivered.length} / ${targets.length}`;if(!targets.every(t=>t.occupied))toast('PALETA NALOŽENÁ');newJob();} else toast(`VIDLY S PALETOU PRIBLÍŽTE K ${target.id}`);}
 }
 function blocked(x,z){
   if(x<-17.2||x>17.2||z<-44||z>HALL_BACK-1.6) return true;
   for(const pz of [30,66,102,138])for(let px=-16;px<=16;px+=8)if(Math.hypot(x-px,z-pz)<.9)return true;
   for(const o of staticObstacles) if(Math.hypot(x-o.position.x,z-o.position.z)<.82) return true;
   // Every pallet remains a solid obstacle until it is safely held on the forks.
-  for(const spot of spots){if(!spot.stack.length) continue;const p=palletPosition(spot);if(Math.hypot(x-p.x,z-p.z)<2.04) return true;}
+  for(const spot of spots){if(!spot.stack.some(Boolean)) continue;const p=palletPosition(spot);if(Math.hypot(x-p.x,z-p.z)<2.04) return true;}
   for(const p of delivered){if(Math.abs(x-p.position.x)<1.35 && Math.abs(z-p.position.z)<1.68) return true;}
   if(z<-29 && (x<activeDock-1.82||x>activeDock+1.82)) return true;
   return false;
@@ -197,13 +204,15 @@ function loadOverlap(x,z,angle,height){
   if(!carrying)return 0;
   const c=Math.cos(angle),s=Math.sin(angle),cx=x-2.05*s,cz=z-2.05*c;
   const axes=[[c,-s],[s,c],[1,0],[0,1]],low=height+.09,high=height+1.27;
+  const nearbySpots=spots.filter(p=>Math.abs(p.x-cx)<4&&Math.abs(p.z-cz)<4.5);
   const obstacles=[
     {x:-19,z:HALL_CENTER,hx:.225,hz:HALL_LENGTH/2,low:0,high:10},{x:19,z:HALL_CENTER,hx:.225,hz:HALL_LENGTH/2,low:0,high:10},{x:0,z:HALL_BACK,hx:19,hz:.225,low:0,high:10},
     ...[30,66,102,138].flatMap(z=>[-16,-8,0,8,16].map(x=>({x,z,hx:.35,hz:.35,low:0,high:10}))),
     {x:activeDock-2.85,z:truckStartZ,hx:.125,hz:trailerLength/2,low:0,high:4},{x:activeDock+2.85,z:truckStartZ,hx:.125,hz:trailerLength/2,low:0,high:4},{x:activeDock,z:trailerFront,hx:2.85,hz:.125,low:0,high:4},
     {x:activeDock,z:truckStartZ,hx:2.85,hz:trailerLength/2,low:4.025,high:4.2},
-    ...staticObstacles.map(o=>({x:o.position.x,z:o.position.z,hx:.09,hz:.09,low:0,high:8})),
-    ...spots.filter(p=>p.stack.length).map(p=>({x:p.x,z:p.z,hx:1.25,hz:.825,low:.09,high:(p.stack.length-1)*LEVEL_STEP+1.27})),
+    ...staticObstacles.filter(o=>Math.abs(o.position.x-cx)<4&&Math.abs(o.position.z-cz)<4.5).map(o=>({x:o.position.x,z:o.position.z,hx:.09,hz:.09,low:0,high:8})),
+    ...nearbySpots.flatMap(p=>p.stack.flatMap((item,level)=>item?[{x:p.x,z:p.z,hx:1.25,hz:.825,low:level*LEVEL_STEP+.09,high:level*LEVEL_STEP+1.27}]:[])),
+    ...nearbySpots.flatMap(p=>Array.from({length:LEVELS},(_,level)=>({x:p.x,z:p.z,hx:1.21,hz:.86,low:level*LEVEL_STEP+.045,high:level*LEVEL_STEP+.085}))),
     ...delivered.map(p=>({x:p.position.x,z:p.position.z,hx:1.25,hz:.825,low:.29,high:1.47}))
   ];
   let total=0;for(const o of obstacles){if(high<=o.low+.005||low>=o.high-.005)continue;let depth=Infinity;for(const [ax,az] of axes){const d=Math.abs((cx-o.x)*ax+(cz-o.z)*az);const a=1.25*Math.abs(c*ax-s*az)+.825*Math.abs(s*ax+c*az);const b=o.hx*Math.abs(ax)+o.hz*Math.abs(az);depth=Math.min(depth,a+b-d);}if(depth>.005)total+=depth;}
@@ -227,13 +236,17 @@ function cameraPosition(){
   for(const o of staticObstacles){const dx=desired.x-o.position.x,dz=desired.z-o.position.z;if(dx*dx+dz*dz<1.1*1.1) desired.lerp(new THREE.Vector3(player.position.x,5.15,player.position.z),.5);}
   return desired;
 }
-let heading=0,last=performance.now();
-function loop(now){ const dt=Math.min(.04,(now-last)/1000);last=now; const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);const nextHeading=heading-turn*2.25*dt;if(roofClear(player.position.x,player.position.z,nextHeading,forkHeight)&&loadMoveAllowed(player.position.x,player.position.z,nextHeading,forkHeight))heading=nextHeading;player.rotation.y=heading; const drive=(keys.w||keys.arrowup?1:0)+(keys.s||keys.arrowdown?-1:0); if(drive){const speed=carrying?4.0:5.2;const nx=player.position.x-Math.sin(heading)*drive*speed*dt,nz=player.position.z-Math.cos(heading)*drive*speed*dt;if(!blocked(nx,nz)&&roofClear(nx,nz,heading,forkHeight)&&loadMoveAllowed(nx,nz,heading,forkHeight)){player.position.x=nx;player.position.z=nz;}}
+let heading=0,last=performance.now(),velocity=0,travelledMetres=0;
+const maxForward=40/3.6/METRES_PER_UNIT,maxReverse=12/3.6/METRES_PER_UNIT;
+function approach(value,target,amount){return value<target?Math.min(target,value+amount):Math.max(target,value-amount);}
+function loop(now){ const dt=Math.min(.04,(now-last)/1000);last=now; const turn=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);const nextHeading=heading-turn*2.25*dt;if(roofClear(player.position.x,player.position.z,nextHeading,forkHeight)&&loadMoveAllowed(player.position.x,player.position.z,nextHeading,forkHeight))heading=nextHeading;player.rotation.y=heading; const drive=(keys.w||keys.arrowup?1:0)+(keys.s||keys.arrowdown?-1:0);const desired=drive>0?maxForward:drive<0?-maxReverse:0;velocity=approach(velocity,desired,(drive?6.5:9)*dt);const distance=velocity*dt,steps=Math.max(1,Math.ceil(Math.abs(distance)/.12));for(let i=0;i<steps;i++){const nx=player.position.x-Math.sin(heading)*distance/steps,nz=player.position.z-Math.cos(heading)*distance/steps;if(!blocked(nx,nz)&&roofClear(nx,nz,heading,forkHeight)&&loadMoveAllowed(nx,nz,heading,forkHeight)){player.position.x=nx;player.position.z=nz;travelledMetres+=Math.abs(distance/steps)*METRES_PER_UNIT;}else{velocity=0;break;}}
+  document.querySelector('#speed').textContent=String(Math.round(Math.abs(velocity)*METRES_PER_UNIT*3.6));document.querySelector('#odometer').textContent=travelledMetres<1000?`${Math.floor(travelledMetres)} m`:`${(travelledMetres/1000).toFixed(2)} km`;
   if(truckAnimation){const elapsed=(now-truckAnimation.start)/1000;doorL.position.x=-4.3+Math.min(elapsed,1.2)*2.375;doorR.position.x=4.3-Math.min(elapsed,1.2)*2.375;if(elapsed>1.2&&elapsed<5)activeTrailer.position.z=-Math.min((elapsed-1.2)*8,24);if(elapsed>=5&&elapsed<8)activeTrailer.position.z=-24+Math.min((elapsed-5)*8,24);if(elapsed>=8){activeTrailer.position.z=0;doorL.visible=doorR.visible=false;for(const p of delivered)activeTrailer.remove(p);delivered.length=0;targets.forEach(t=>t.occupied=false);truckAnimation=null;newJob();}}
   const nextHeight=THREE.MathUtils.clamp(forkHeight+((keys.u?1:0)-(keys.j?1:0))*1.4*dt,0,(LEVELS-1)*LEVEL_STEP+.3);if(roofClear(player.position.x,player.position.z,heading,nextHeight)&&loadMoveAllowed(player.position.x,player.position.z,heading,nextHeight))forkHeight=nextHeight;const mast=mastPositions(forkHeight);innerMast.position.y=mast.first;upperMast.position.y=mast.second;forkLift.position.y=forkHeight;cameraDistance=THREE.MathUtils.clamp(cameraDistance+((keys.l?1:0)-(keys.o?1:0))*5*dt,3.5,15);document.querySelector('#lift').textContent=`${(forkHeight*METRES_PER_UNIT).toFixed(2)} m`;const seconds=Math.floor((now-taskStart)/1000);document.querySelector('#timer').textContent=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
-  if(job&&!carrying){const check=pickupCheck(current()[0]);const needed=(current()[0].stack.length-1)*LEVEL_STEP;if(check.near&&check.aligned) status.textContent=Math.abs(forkHeight-needed)<.25?'PALETA JE PRIPRAVENÁ — STLAČTE E.':`VRCHNÁ PALETA: nastavte vidly na ${(needed*METRES_PER_UNIT).toFixed(2)} m (U/J).`;else if(check.near) status.textContent='STE PRI PALETE — NATOČTE VIDLY PRIAMO K NEJ.';else status.textContent=`BEZ PALETY • ${current()[0].id}: ${current()[0].stack.length} ks. Príďte k palete.`;}
+  if(job&&!carrying){const check=pickupCheck(current()[0]);const needed=current()[2]*LEVEL_STEP,code=levelCode(current()[0].id,current()[2]);if(check.near&&check.aligned) status.textContent=Math.abs(forkHeight-needed)<.18?'PALETA JE PRIPRAVENÁ — STLAČTE E.':`${code}: nastavte vidly na ${(needed*METRES_PER_UNIT).toFixed(2)} m (U/J).`;else if(check.near) status.textContent='STE PRI PALETE — NATOČTE VIDLY PRIAMO K NEJ.';else status.textContent=`BEZ PALETY • ${code}. Príďte k palete.`;}
   // Distant stock remains in the simulation but is not rendered until nearby.
-  for(const spot of spots){const visible=Math.abs(spot.z-player.position.z)<50;for(const p of spot.stack)if(p.visible!==visible)p.visible=visible;}
+  for(const spot of spots){const visible=Math.abs(spot.z-player.position.z)<50;for(const p of spot.stack)if(p&&p.visible!==visible)p.visible=visible;}
+  if(checkpointBeam.visible)beamMaterial.opacity=.11+.045*(1+Math.sin(now*.003))/2;
   const ideal=cameraPosition();camera.position.lerp(ideal,1-Math.exp(-8*dt));const look=new THREE.Vector3(player.position.x-Math.sin(heading)*1.45,1.25,player.position.z-Math.cos(heading)*1.45);camera.lookAt(look);renderer.render(scene,camera);requestAnimationFrame(loop); }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 camera.position.copy(cameraPosition());camera.lookAt(new THREE.Vector3(player.position.x,1.25,player.position.z-1.45));renderer.render(scene,camera);

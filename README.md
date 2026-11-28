@@ -20,7 +20,7 @@ Potom otvorte `http://localhost:5173`. Prípadne možno použiť aj ľubovoľný
 
 - `W`/`S` alebo šípky hore/dole: jazda dopredu/dozadu
 - `A`/`D` alebo šípky vľavo/vpravo: otáčanie vozíka
-- `U` / `J`: zdvihnutie / spustenie vidlíc; zo stohu sa smie vziať iba horná paleta
+- `U` / `J`: zdvihnutie / spustenie vidlíc na výšku zadanej samostatnej police (A–E)
 - `E`: zdvihnúť správnu paletu alebo ju položiť na správny bod návesu
 - `M`: otvoriť alebo zatvoriť telefón; v aplikácii Oversize možno vybrať miesto a cez „Začať prácu“ prijať prvú zákazku
 - Podržanie ľavého alebo pravého tlačidla myši a pohyb: rozhliadanie
