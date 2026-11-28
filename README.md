@@ -2,7 +2,7 @@
 
 Hrateľný 3D simulátor vychystávania nadrozmerných paliet. Cieľom je vyzdvihnúť správnu paletu podľa WMS terminálu a doviezť ju na určený bod v návesu.
 
-Sklad obsahuje tri rady po šesť pozícií a každá pozícia má päť vrstiev. Náves na rampe 2 sa nakladá od čela v mriežke 2 × 8; po zaplnení šestnástich miest sa pripočíta 30 €. Údaj výšky vidlíc v termináli je uvedený v metroch. Rozmery sú približné: paleta má rozmer približne 1,20 × 0,79 m.
+Sklad obsahuje tri rady po dvadsať pozícií a každá pozícia má päť vrstiev. Náves na rampe 2 sa nakladá od čela v mriežke 2 × 8; po zaplnení šestnástich miest sa pripočíta 30 €. Údaj výšky vidlíc v termináli je uvedený v metroch. Rozmery sú približné: paleta má rozmer približne 1,20 × 0,79 m. Počasie v telefóne je offline ukážka, nie živé meteorologické údaje.
 
 ## Spustenie lokálne
 
@@ -22,7 +22,7 @@ Potom otvorte `http://localhost:5173`. Prípadne možno použiť aj ľubovoľný
 - `A`/`D` alebo šípky vľavo/vpravo: otáčanie vozíka
 - `U` / `J`: zdvihnutie / spustenie vidlíc; zo stohu sa smie vziať iba horná paleta
 - `E`: zdvihnúť správnu paletu alebo ju položiť na správny bod návesu
-- `M`: otvoriť telefón; aplikácia Oversize → „Začať prácu“ pridelí prvú zákazku
+- `M`: otvoriť alebo zatvoriť telefón; v aplikácii Oversize možno vybrať miesto a cez „Začať prácu“ prijať prvú zákazku
 - Podržanie ľavého alebo pravého tlačidla myši a pohyb: rozhliadanie
 
 ## Zverejnenie cez GitHub Pages
