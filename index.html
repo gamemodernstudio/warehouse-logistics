@@ -10,17 +10,13 @@
     <div id="game"></div>
     <div id="hud">
       <div class="brand"><span class="dot"></span> OVS // WAREHOUSE SIM</div>
-      <div id="phone" class="phone">
-        <div class="speaker"></div>
-        <div class="phone-top"><span>WMS TERMINÁL</span><span id="clock">08:00</span></div>
-        <div class="job-label">AKTUÁLNA ÚLOHA</div>
-        <div id="job-text" class="job-text"></div>
-        <div class="divider"></div>
-        <div id="status" class="status">Choďte k označenej palete.</div>
-        <div class="metrics"><div>ČAS <strong id="timer">00:00</strong> · VIDLY <strong id="lift">0,00 m</strong></div><div>NALOŽENÉ <strong id="progress">0 / 4</strong></div><div>ZOSTATOK <strong id="balance">0 €</strong></div><div id="last-reward">Odmena za kamión: 30 €</div></div>
-        <div class="phone-bottom"><span>● ONLINE</span><span id="job-count">ÚLOHA 01</span></div>
+      <div id="mission-hud" class="mission-hud" hidden><div class="mission-title">● OVERSIZE / AKTUÁLNA ÚLOHA</div><div id="job-text" class="job-text"></div><div id="status" class="status"></div><div class="metrics"><span>VIDLY <strong id="lift">0,00 m</strong></span> · <span>NALOŽENÉ <strong id="progress">0 / 16</strong></span><br><span>ČAS <strong id="timer">00:00</strong></span> · <span>ZOSTATOK <strong id="balance">0 €</strong></span></div><div class="phone-bottom"><span id="last-reward">Odmena za kamión: 30 €</span><span id="job-count">ÚLOHA 01</span></div></div>
+      <div id="phone" class="phone" aria-label="Telefón" aria-hidden="true">
+        <div class="island"></div><div class="phone-status"><span id="clock"></span><span>◉ ▰</span></div><button id="phone-close" class="phone-close" aria-label="Zatvoriť telefón">×</button>
+        <div id="home-screen"><div class="phone-date" id="phone-date"></div><div class="phone-time" id="phone-time"></div><button id="open-app" class="app-icon"><span>◈</span>Oversize</button></div>
+        <div id="oversize-app" class="app-screen" hidden><button id="phone-back" class="back-button">‹ Domov</button><div class="app-emblem">◈</div><h2>Oversize</h2><p id="app-info">Pripravte sa na nakladanie kamióna.</p><button id="start-work" class="start-button">Začať prácu</button></div><div class="home-bar"></div>
       </div>
-      <div class="controls"><b>W A S D / Šípky</b> pohyb &nbsp; • &nbsp; <b>U / J</b> vidly &nbsp; • &nbsp; <b>E</b> vyzdvihnúť / položiť &nbsp; • &nbsp; <b>MYŠ</b> podržať a rozhliadať sa</div>
+      <div class="controls"><b>W A S D</b> pohyb &nbsp; • &nbsp; <b>U / J</b> vidly &nbsp; • &nbsp; <b>E</b> manipulácia &nbsp; • &nbsp; <b>M</b> telefón &nbsp; • &nbsp; <b>MYŠ</b> kamera</div>
     </div>
     <div id="toast"></div>
     <div id="truck-complete" role="status" aria-live="polite"><div class="award-icon">✓</div><div class="award-label">KAMIÓN NALOŽENÝ</div><div class="award-sum">+30 €</div><div class="award-subtitle">Odmena bola pripísaná na váš účet</div></div>
