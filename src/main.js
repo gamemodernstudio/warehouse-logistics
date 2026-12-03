@@ -33,8 +33,9 @@ function label(text, bg='#102b37', fg='#ffffff', w=512, h=160) {
 
 // Hall: floor, walls, roof beams and safety markings.
 const HALL_BACK=140,HALL_FRONT=-34,HALL_LENGTH=HALL_BACK-HALL_FRONT,HALL_CENTER=(HALL_BACK+HALL_FRONT)/2,HALL_HEIGHT=20;
+const officeX=-20,officeZ=HALL_BACK-8,officeHalfWidth=2.06,officeHalfDepth=2.06,officeOpeningMin=officeZ-2.2,officeOpeningMax=officeZ+2.2;
 geo(38,.22,HALL_LENGTH,floorMaterial,0,0,HALL_CENTER);
-geo(38,HALL_HEIGHT,.45,M(0xe8ece8),0,HALL_HEIGHT/2,HALL_BACK); geo(.45,HALL_HEIGHT,HALL_LENGTH,M(0xe8ece8),-19,HALL_HEIGHT/2,HALL_CENTER); geo(.45,HALL_HEIGHT,HALL_LENGTH,M(0xe8ece8),19,HALL_HEIGHT/2,HALL_CENTER);
+geo(38,HALL_HEIGHT,.45,M(0xe8ece8),0,HALL_HEIGHT/2,HALL_BACK); geo(.45,HALL_HEIGHT,officeOpeningMin-HALL_FRONT,M(0xe8ece8),-19,HALL_HEIGHT/2,(officeOpeningMin+HALL_FRONT)/2); geo(.45,HALL_HEIGHT,HALL_BACK-officeOpeningMax,M(0xe8ece8),-19,HALL_HEIGHT/2,(HALL_BACK+officeOpeningMax)/2); geo(.45,HALL_HEIGHT-3.5,officeOpeningMax-officeOpeningMin,M(0xe8ece8),-19,(HALL_HEIGHT+3.5)/2,officeZ); geo(.45,HALL_HEIGHT,HALL_LENGTH,M(0xe8ece8),19,HALL_HEIGHT/2,HALL_CENTER);
 for(let z=-27; z<=HALL_BACK-4; z+=11){ geo(37.4,.02,.12,M(0xf1b72b),0,.13,z); }
 const supportXs=[-18.5,-10,0,10,18.5],supportZs=[30,66,102,138];
 for(const z of supportZs)for(const x of supportXs){geo(.55,HALL_HEIGHT,.55,M(0x384852,.5,.4),x,HALL_HEIGHT/2,z);geo(.7,1.2,.7,M(0xf3bf27),x,.6,z);if(Math.abs(x)>18){geo(.46,.65,.16,M(0xc83227),x-Math.sign(x)*.33,1.3,z);geo(.52,.62,.22,M(0x9ba9a5,.5,.25),x-Math.sign(x)*.34,2.4,z+1);}}
@@ -76,7 +77,7 @@ function pallet(kind=0,id='',level=0,colorIndex=Math.floor(Math.random()*4)) {
   else {part(2.1,.85,1.38,cargo,0,.81,0);for(const x of [-.75,0,.75])part(.08,.86,.03,wood,x,.81,.71);}
   for(const x of [-.7,.7]) {part(.055,.87,1.44,strap,x,.82,0);part(.07,.03,1.46,strap,x,1.25,0);}
   part(.52,.28,.02,paper,.48,.93,.72);
-  {for(const side of [-1,1]){const mark=new THREE.Mesh(locationGeometries[level],locationMaterial(id || 'TOVAR'));mark.position.set(side*1.257,.34,0);mark.rotation.y=side*Math.PI/2;g.add(mark);}}
+  {for(const side of [-1,1]){const mark=new THREE.Mesh(locationGeometries[level],locationMaterial(id || 'TOVAR'));mark.position.set(0,.34,side*.782);mark.rotation.y=side===1?0:Math.PI;g.add(mark);}}
   return g;
 }
 rows.forEach(({letter,x})=>{
@@ -84,16 +85,16 @@ rows.forEach(({letter,x})=>{
   // narrow uprights suggest racking while leaving travel space
   for(const z of slots){
     const id=`${letter}-${String(slots.indexOf(z)+1).padStart(2,'0')}`;
-    // Posts sit outside the 2.5 × 1.65 pallet footprint and between positions.
-    const left=geo(.18,8,.18,M(0x145a9f,.55,.2),x-1.38,4,z-1.02); const right=geo(.18,8,.18,M(0x145a9f,.55,.2),x+1.38,4,z-1.02); staticObstacles.push(left,right);
-    for(const sx of [-1.38,1.38])geo(.23,.65,.23,M(0xf0b52b),x+sx,.325,z-1.02);
+    // The broad 2.5-unit pallet edge faces the aisle along Z.
+    const left=geo(.18,8,.18,M(0x145a9f,.55,.2),x-.96,4,z-1.4); const right=geo(.18,8,.18,M(0x145a9f,.55,.2),x+.96,4,z-1.4); staticObstacles.push(left,right);
+    for(const sx of [-.96,.96])geo(.23,.65,.23,M(0xf0b52b),x+sx,.325,z-1.4);
     // Beams are behind the load, keeping the pickup face unobstructed.
-    for(let level=0;level<LEVELS;level++)geo(2.65,.12,.13,M(0xe27a22,.55,.15),x,level*LEVEL_STEP+.08,z-.96);
-    const stack=[]; for(let level=0;level<LEVELS;level++){const p=pallet((slots.indexOf(z)+level+rows.findIndex(r=>r.letter===letter))%cargoNames.length,id,level);p.position.set(x,level*LEVEL_STEP,z);p.visible=Math.abs(z-25)<50;scene.add(p);stack.push(p);} spots.push({id,row:letter,x,z,stack});
+    for(let level=0;level<LEVELS;level++)geo(1.85,.12,.13,M(0xe27a22,.55,.15),x,level*LEVEL_STEP+.08,z-1.38);
+    const stack=[]; for(let level=0;level<LEVELS;level++){const p=pallet((slots.indexOf(z)+level+rows.findIndex(r=>r.letter===letter))%cargoNames.length,id,level);p.position.set(x,level*LEVEL_STEP,z);p.rotation.y=Math.PI/2;p.visible=Math.abs(z-25)<50;scene.add(p);stack.push(p);} spots.push({id,row:letter,x,z,stack});
   }
   // Instanced grid strips span each bay at every level without thousands of draw calls.
-  for(let level=0;level<LEVELS;level++){for(const [w,d,offsets,alongX] of [[.035,1.72,[-1.15,-.77,-.38,0,.38,.77,1.15],true],[2.42,.035,[-.72,-.36,0,.36,.72],false]]){const mesh=new THREE.InstancedMesh(boxGeometry(w,.04,d),M(0x9aa7aa,.5,.7),slots.length*offsets.length),matrix=new THREE.Matrix4();let i=0;for(const z of slots)for(const off of offsets){matrix.makeTranslation(x+(alongX?off:0),level*LEVEL_STEP+.065,z+(alongX?0:off));mesh.setMatrixAt(i++,matrix);}mesh.receiveShadow=true;scene.add(mesh);}}
-  for(const side of [-1.34,1.34])for(let level=1;level<LEVELS;level++)geo(.11,.12,slots.at(-1)-slots[0]+3.8,M(0xe27a22,.55,.15),x+side,level*LEVEL_STEP, (slots.at(-1)+slots[0])/2);
+  for(let level=0;level<LEVELS;level++){for(const [w,d,offsets,alongX] of [[.035,2.60,[-.78,-.52,-.26,0,.26,.52,.78],true],[1.72,.035,[-1.17,-.78,-.39,0,.39,.78,1.17],false]]){const mesh=new THREE.InstancedMesh(boxGeometry(w,.04,d),M(0x9aa7aa,.5,.7),slots.length*offsets.length),matrix=new THREE.Matrix4();let i=0;for(const z of slots)for(const off of offsets){matrix.makeTranslation(x+(alongX?off:0),level*LEVEL_STEP+.065,z+(alongX?0:off));mesh.setMatrixAt(i++,matrix);}mesh.receiveShadow=true;scene.add(mesh);}}
+  for(const side of [-.92,.92])for(let level=1;level<LEVELS;level++)geo(.11,.12,slots.at(-1)-slots[0]+3.8,M(0xe27a22,.55,.15),x+side,level*LEVEL_STEP, (slots.at(-1)+slots[0])/2);
   for(const side of [-2.5,2.5])geo(.1,.03,slots.at(-1)-slots[0]+7,M(0xf3c42a),x+side,.14,(slots.at(-1)+slots[0])/2);
 });
 for(const row of rows)for(const z of [slots[0]-1.8,slots.at(-1)+1.8]){geo(2.7,.25,.18,M(0xeab521),row.x,.22,z);for(const dx of [-1,-.5,0,.5,1])geo(.18,.26,.2,M(0x202a2c),row.x+dx,.23,z);}
@@ -209,16 +210,16 @@ function pickupCheck(spot){
 function setPalletLabel(item,id,level){for(const child of item.children)if(child.isMesh&&locationGeometries.includes(child.geometry)){child.geometry=locationGeometries[level];child.material=locationMaterial(id);}}
 function interact(){const [spot,target,level]=current(),unload=jobMode==='unloading',source=unload?target:spot,destination=unload?spot:target;
   if(!carrying){const check=pickupCheck(source),required=unload?.2:level*LEVEL_STEP;if(check.near&&check.aligned){if(Math.abs(forkHeight-required)>.22){toast(`NASTAVTE VIDLY NA ${(required*METRES_PER_UNIT).toFixed(2)} M`);return;}carrying=unload?target.pallet:spot.stack[level];if(!carrying)return;if(unload){target.pallet=null;target.occupied=false;const i=delivered.indexOf(carrying);if(i>=0)delivered.splice(i,1);}else spot.stack[level]=null;forkLift.add(carrying);carrying.position.set(0,0,-2.05);carrying.rotation.set(0,0,0);pickupRing.visible=false;targetRing.visible=true;setBeacon(unload?spot.x-3.2:activeDock,unload?spot.z:-27);status.textContent=unload?`NA VIDLICIACH • Dovezte na ${levelCode(spot.id,level)}.`:`NA VIDLICIACH • Dovezte na ${target.id}.`;toast('PALETA ZDVIHNUTÁ');}else if(check.near)toast('VYROVNAJTE VIDLY PRESNE NA STRED PALETY');else toast(`PRIBLÍŽTE SA K PALETE ${unload?target.id:levelCode(spot.id,level)}`);return;}
-  const load=new THREE.Vector3();carrying.getWorldPosition(load);if(Math.hypot(load.x-destination.x,load.z-destination.z)>(unload?1.12:.65)){toast(`VIDLY S PALETOU PRIBLÍŽTE K ${unload?levelCode(spot.id,level):target.id}`);return;}const required=unload?level*LEVEL_STEP:.2;if(Math.abs(forkHeight-required)>.22){toast(`NASTAVTE VIDLY NA ${(required*METRES_PER_UNIT).toFixed(2)} M`);return;}if(dist(destination.x,destination.z)<1.85){toast('MALIČKO CÚVNITE PRED ULOŽENÍM');return;}scene.attach(carrying);carrying.position.set(destination.x,required,destination.z);carrying.rotation.set(0,0,0);if(unload){setPalletLabel(carrying,spot.id,level);spot.stack[level]=carrying;}else{delivered.push(carrying);target.pallet=carrying;target.occupied=true;}carrying=null;checkpointBeam.visible=false;taskIndex++;toast(unload?'PALETA USKLADNENÁ':'PALETA NALOŽENÁ');newJob();
+  const load=new THREE.Vector3();carrying.getWorldPosition(load);if(Math.hypot(load.x-destination.x,load.z-destination.z)>(unload?1.12:.65)){toast(`VIDLY S PALETOU PRIBLÍŽTE K ${unload?levelCode(spot.id,level):target.id}`);return;}const required=unload?level*LEVEL_STEP:.2;if(Math.abs(forkHeight-required)>.22){toast(`NASTAVTE VIDLY NA ${(required*METRES_PER_UNIT).toFixed(2)} M`);return;}if(dist(destination.x,destination.z)<1.85){toast('MALIČKO CÚVNITE PRED ULOŽENÍM');return;}scene.attach(carrying);carrying.position.set(destination.x,required,destination.z);carrying.rotation.set(0,0,0);if(unload){carrying.rotation.y=Math.PI/2;setPalletLabel(carrying,spot.id,level);spot.stack[level]=carrying;}else{delivered.push(carrying);target.pallet=carrying;target.occupied=true;}carrying=null;checkpointBeam.visible=false;taskIndex++;toast(unload?'PALETA USKLADNENÁ':'PALETA NALOŽENÁ');newJob();
 }
-function officeCollision(x,z,angle){const c=Math.cos(angle),sn=Math.sin(angle),dx=officeX-x,dz=officeZ-z;for(const [ax,az] of [[c,-sn],[sn,c],[1,0],[0,1]]){const truckRadius=.93*Math.abs(c*ax-sn*az)+1.3*Math.abs(sn*ax+c*az),officeRadius=2.06*(Math.abs(ax)+Math.abs(az));if(Math.abs(dx*ax+dz*az)>=truckRadius+officeRadius)return false;}return true;}
+function officeCollision(x,z,angle){const c=Math.cos(angle),sn=Math.sin(angle),dx=officeX-x,dz=officeZ-z;for(const [ax,az] of [[c,-sn],[sn,c],[1,0],[0,1]]){const truckRadius=.93*Math.abs(c*ax-sn*az)+1.3*Math.abs(sn*ax+c*az),officeRadius=officeHalfWidth*Math.abs(ax)+officeHalfDepth*Math.abs(az);if(Math.abs(dx*ax+dz*az)>=truckRadius+officeRadius)return false;}return true;}
 function blocked(x,z,angle=heading){
   if(officeCollision(x,z,angle))return true;
   if(x<-17.2||x>17.2||z<-44||z>HALL_BACK-1.6) return true;
   for(const pz of supportZs)for(const px of supportXs)if(Math.hypot(x-px,z-pz)<.9)return true;
   for(const o of staticObstacles) if(Math.hypot(x-o.position.x,z-o.position.z)<.82) return true;
   // Every pallet remains a solid obstacle until it is safely held on the forks.
-  const c=Math.cos(angle),sn=Math.sin(angle);for(const spot of spots){if(Math.abs(x-spot.x)>3.3||Math.abs(z-spot.z)>3.3)continue;const dx=spot.x-x,dz=spot.z-z;let overlap=true;for(const [ax,az] of [[c,-sn],[sn,c],[1,0],[0,1]]){const a=.93*Math.abs(c*ax-sn*az)+1.3*Math.abs(sn*ax+c*az),b=1.36*Math.abs(ax)+.98*Math.abs(az);if(Math.abs(dx*ax+dz*az)>=a+b){overlap=false;break;}}if(overlap)return true;}
+  const c=Math.cos(angle),sn=Math.sin(angle);for(const spot of spots){if(Math.abs(x-spot.x)>3.3||Math.abs(z-spot.z)>3.3)continue;const dx=spot.x-x,dz=spot.z-z;let overlap=true;for(const [ax,az] of [[c,-sn],[sn,c],[1,0],[0,1]]){const a=.93*Math.abs(c*ax-sn*az)+1.3*Math.abs(sn*ax+c*az),b=.94*Math.abs(ax)+1.38*Math.abs(az);if(Math.abs(dx*ax+dz*az)>=a+b){overlap=false;break;}}if(overlap)return true;}
   for(const p of delivered){if(Math.abs(x-p.position.x)<1.35 && Math.abs(z-p.position.z)<1.68) return true;}
   if(z<-29 && (x<activeDock-1.82||x>activeDock+1.82)) return true;
   return false;
@@ -230,14 +231,14 @@ function loadOverlap(x,z,angle,height){
   const axes=[[c,-s],[s,c],[1,0],[0,1]],low=height+.09,high=height+1.27;
   const nearbySpots=spots.filter(p=>Math.abs(p.x-cx)<4&&Math.abs(p.z-cz)<4.5);
   const obstacles=[
-    {x:officeX,z:officeZ,hx:2.06,hz:2.06,low:0,high:3.2},
+    {x:officeX,z:officeZ,hx:officeHalfWidth,hz:officeHalfDepth,low:0,high:3.2},
     {x:-19,z:HALL_CENTER,hx:.225,hz:HALL_LENGTH/2,low:0,high:10},{x:19,z:HALL_CENTER,hx:.225,hz:HALL_LENGTH/2,low:0,high:10},{x:0,z:HALL_BACK,hx:19,hz:.225,low:0,high:10},
     ...supportZs.flatMap(z=>supportXs.map(x=>({x,z,hx:.35,hz:.35,low:0,high:10}))),
     {x:activeDock-2.85,z:truckStartZ,hx:.125,hz:trailerLength/2,low:0,high:4},{x:activeDock+2.85,z:truckStartZ,hx:.125,hz:trailerLength/2,low:0,high:4},{x:activeDock,z:trailerFront,hx:2.85,hz:.125,low:0,high:4},
     {x:activeDock,z:truckStartZ,hx:2.85,hz:trailerLength/2,low:4.025,high:4.2},
     ...staticObstacles.filter(o=>Math.abs(o.position.x-cx)<4&&Math.abs(o.position.z-cz)<4.5).map(o=>({x:o.position.x,z:o.position.z,hx:.09,hz:.09,low:0,high:8})),
-    ...nearbySpots.flatMap(p=>p.stack.flatMap((item,level)=>item?[{x:p.x,z:p.z,hx:1.25,hz:.825,low:level*LEVEL_STEP+.09,high:level*LEVEL_STEP+1.27}]:[])),
-    ...nearbySpots.flatMap(p=>Array.from({length:LEVELS},(_,level)=>({x:p.x,z:p.z,hx:1.21,hz:.86,low:level*LEVEL_STEP+.045,high:level*LEVEL_STEP+.085}))),
+    ...nearbySpots.flatMap(p=>p.stack.flatMap((item,level)=>item?[{x:p.x,z:p.z,hx:.825,hz:1.25,low:level*LEVEL_STEP+.09,high:level*LEVEL_STEP+1.27}]:[])),
+    ...nearbySpots.flatMap(p=>Array.from({length:LEVELS},(_,level)=>({x:p.x,z:p.z,hx:.86,hz:1.30,low:level*LEVEL_STEP+.045,high:level*LEVEL_STEP+.085}))),
     ...delivered.map(p=>({x:p.position.x,z:p.position.z,hx:1.25,hz:.825,low:.29,high:1.47}))
   ];
   let total=0;for(const o of obstacles){if(high<=o.low+.005||low>=o.high-.005)continue;let depth=Infinity;for(const [ax,az] of axes){const d=Math.abs((cx-o.x)*ax+(cz-o.z)*az);const a=1.25*Math.abs(c*ax-s*az)+.825*Math.abs(s*ax+c*az);const b=o.hx*Math.abs(ax)+o.hz*Math.abs(az);depth=Math.min(depth,a+b-d);}if(depth>.005)total+=depth;}
@@ -266,7 +267,7 @@ let truckHP=100,lastImpact=0,truckHPUntil=0,palletHPUntil=0,shownPallet=null;
 const damageHUD=document.querySelector('#damage-hud'),palletHUD=document.querySelector('#pallet-hp');
 const bossMessages=['Čo to robíte?! Pozrite sa, ako ste poškodili tento tovar!','Jazdíte príliš neopatrne, škodu vám musím strhnúť z výplaty!','Dávajte väčší pozor, ten náklad má vysokú hodnotu!','Takto nemôžete v sklade jazdiť, sústreďte sa na prácu!'];
 // Open-front office in the dock area, with a desk, chair and glazed partitions.
-const officeObjectsBefore=new Set(scene.children);const officeX=-16,officeZ=-25;geo(4,.12,4,M(0x9ca5a0),officeX,.18,officeZ);geo(.12,3,4,new THREE.MeshStandardMaterial({color:0x9edce1,transparent:true,opacity:.26,roughness:.2,metalness:.15,depthWrite:false}),officeX-2,1.6,officeZ);geo(4,3,.12,new THREE.MeshStandardMaterial({color:0x9edce1,transparent:true,opacity:.26,roughness:.2,metalness:.15,depthWrite:false}),officeX,1.6,officeZ-2);geo(2,.16,.85,M(0x84644a),officeX,1.1,officeZ+.2);for(const dx of [-.8,.8])geo(.12,1,.12,M(0x34434b),officeX+dx,.55,officeZ+.2);geo(.8,.5,.09,M(0x243841),officeX,1.48,officeZ+.15);geo(.7,.4,.02,M(0x68aab7),officeX,1.48,officeZ+.21);geo(.75,.15,.7,M(0x253441),officeX,.65,officeZ-.8);geo(.75,.75,.12,M(0x253441),officeX,1.05,officeZ-1.15);const officeSign=label('KANCELÁRIA VEDÚCEHO','#123e59','#ffffff',800,160);officeSign.scale.set(3.8,.76,1);officeSign.position.set(officeX,3.4,officeZ+.1);scene.add(officeSign);geo(.7,.08,.7,new THREE.MeshBasicMaterial({color:0xe4faff}),officeX,3.05,officeZ);
+const officeObjectsBefore=new Set(scene.children);geo(4,.12,4,M(0x9ca5a0),officeX,.18,officeZ);geo(.12,3,4,new THREE.MeshStandardMaterial({color:0x9edce1,transparent:true,opacity:.26,roughness:.2,metalness:.15,depthWrite:false}),officeX-2,1.6,officeZ);geo(4,3,.12,new THREE.MeshStandardMaterial({color:0x9edce1,transparent:true,opacity:.26,roughness:.2,metalness:.15,depthWrite:false}),officeX,1.6,officeZ-2);geo(2,.16,.85,M(0x84644a),officeX,1.1,officeZ+.2);for(const dx of [-.8,.8])geo(.12,1,.12,M(0x34434b),officeX+dx,.55,officeZ+.2);geo(.8,.5,.09,M(0x243841),officeX,1.48,officeZ+.15);geo(.7,.4,.02,M(0x68aab7),officeX,1.48,officeZ+.21);geo(.75,.15,.7,M(0x253441),officeX,.65,officeZ-.8);geo(.75,.75,.12,M(0x253441),officeX,1.05,officeZ-1.15);const officeSign=label('KANCELÁRIA VEDÚCEHO','#123e59','#ffffff',800,160);officeSign.scale.set(3.8,.76,1);officeSign.position.set(officeX,3.4,officeZ+.1);scene.add(officeSign);geo(.7,.08,.7,new THREE.MeshBasicMaterial({color:0xe4faff}),officeX,3.05,officeZ);
 const officeObjects=scene.children.filter(object=>!officeObjectsBefore.has(object));
 const boss=new THREE.Group();scene.add(boss);boss.position.set(officeX,-.35,officeZ-.8);
 function bossPart(w,h,d,material,x,y,z,parent=boss){const mesh=new THREE.Mesh(boxGeometry(w,h,d),material);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
